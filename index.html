@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#041016">
+  <meta name="description" content="潮汐画室 Tidal Atelier —— 一片会发光的交互式水面。移动指尖，落下涟漪，掷一颗流星，或让细雨与晚风替你作画。">
+  <title>潮汐画室 · Tidal Atelier</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2306121c'/%3E%3Cg fill='none' stroke='%2386e6e6' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M12 33c7-7 13-7 20 0s13 7 20 0'/%3E%3Cpath d='M17 44c5-5 10-5 15 0s10 5 15 0' opacity='.65'/%3E%3C/g%3E%3Ccircle cx='32' cy='19' r='3.5' fill='%23ffd58a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#toolDock">跳到水面工具</a>
+
+  <div id="app" class="app" role="main" data-palette="moon" data-tool="touch">
+    <!-- 水面与叠加光效 -->
+    <div id="stage" class="stage" role="application" aria-label="交互式水面：移动鼠标或手指搅动水纹，轻点落下涟漪，拖动划出潮线" tabindex="-1">
+      <canvas id="water" aria-hidden="true"></canvas>
+      <canvas id="fx" aria-hidden="true"></canvas>
+    </div>
+    <div class="atmosphere" aria-hidden="true"></div>
+    <!-- 顶栏 -->
+    <header class="topbar">
+      <div class="brand" aria-label="潮汐画室 Tidal Atelier">
+        <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="22" r="20.5" fill="none" stroke="currentColor" stroke-opacity=".18"/>
+          <path class="brand-wave wave-1" d="M9.5 19.8c4.2-4.2 8.3-4.2 12.5 0s8.3 4.2 12.5 0" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-opacity=".55"/>
+          <path class="brand-wave wave-2" d="M8.5 25.4c4.5-4.4 8.9-4.4 13.4 0s8.9 4.4 13.4 0" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+          <path class="brand-wave wave-3" d="M12.5 31c3.2-3.1 6.3-3.1 9.5 0s6.3 3.1 9.5 0" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-opacity=".48"/>
+          <circle class="brand-drop" cx="22" cy="11.6" r="1.8" fill="currentColor"/>
+        </svg>
+        <div class="brand-text">
+          <span class="brand-cn">潮汐画室</span>
+          <span class="brand-en">TIDAL ATELIER</span>
+        </div>
+      </div>
+
+      <div class="topbar-meta" aria-hidden="true">
+        <span class="live-dot"></span>
+        <span>LIVE WATER FIELD</span>
+        <span class="meta-sep">/</span>
+        <span>实时流体演算</span>
+      </div>
+
+      <nav class="top-actions" aria-label="应用控制">
+        <button id="soundBtn" class="top-btn sound-btn" type="button" aria-pressed="false" aria-label="打开环境声音" title="声音 (A)">
+          <span class="btn-icon both" aria-hidden="true">
+            <svg class="icon-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.4l4.3 3.6V5.9L7.4 9.5H4Z"/><path d="m16.3 9.3 4.2 5.4M20.5 9.3l-4.2 5.4"/></svg>
+            <svg class="icon-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.4l4.3 3.6V5.9L7.4 9.5H4Z"/><path class="wave-a" d="M15.2 8.9a4.6 4.6 0 0 1 0 6.2"/><path class="wave-b" d="M18 6.4a8.2 8.2 0 0 1 0 11.2"/></svg>
+          </span>
+          <span class="btn-label">声音</span>
+          <span id="soundState" class="sound-state">关</span>
+        </button>
+        <button id="tuneBtn" class="top-btn tune-btn" type="button" aria-controls="controlPanel" aria-expanded="false" aria-label="打开水纹调律面板" title="水纹调律">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 7h7M15 7h5M4 12h2M10 12h10M4 17h9M17 17h3"/><circle cx="13" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+          </span>
+          <span class="btn-label">调律</span>
+        </button>
+        <button id="fullBtn" class="icon-btn" type="button" aria-label="进入全屏" title="全屏 (F)">
+          <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>
+          <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>
+        </button>
+        <button id="helpBtn" class="icon-btn" type="button" aria-label="打开玩法说明" title="玩法说明 (H)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.3 9.2a2.8 2.8 0 1 1 4.4 2.3c-1 .7-1.7 1.2-1.7 2.5"/><circle cx="12" cy="17.7" r=".8" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 主文案（不拦截水面的指针事件） -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <p class="eyebrow">
+        <span class="eyebrow-line" aria-hidden="true"></span>
+        <span>INTERACTIVE FLUID STUDY</span>
+        <span class="eyebrow-dot" aria-hidden="true">·</span>
+        <span>交互式流体光场</span>
+      </p>
+      <h1 id="heroTitle" class="hero-title">
+        <span class="hero-line">把光，</span>
+        <span class="hero-line hero-line-2">揉进<em>水面</em>。</span>
+      </h1>
+      <p class="hero-copy"><span class="copy-clause">移动指尖，拨动一片会呼吸的水。</span><br><span class="copy-clause">轻触落下涟漪，拖动划出潮线；</span><wbr><span class="copy-clause">或者，让一颗流星替你落笔。</span></p>
+      <div class="hero-cue" aria-hidden="true">
+        <span class="cue-mouse"><i></i></span>
+        <span class="cue-desktop">轻轻划过水面 · MOVE TO STIR</span>
+        <span class="cue-touch">轻触水面，或拖动手指 · TOUCH TO STIR</span>
+      </div>
+    </section>
+
+    <div class="side-note" aria-hidden="true">NO. 01 — A LIQUID LIGHT STUDY</div>
+
+    <!-- 水纹调律 -->
+    <aside id="controlPanel" class="panel glass" aria-label="水纹调律">
+      <div class="panel-head">
+        <div class="panel-title-wrap">
+          <span class="kicker">SURFACE</span>
+          <h2>水纹调律</h2>
+        </div>
+        <button id="panelCloseBtn" class="icon-btn panel-close" type="button" aria-label="收起水纹调律面板">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head">
+          <label for="tension">张力</label>
+          <span class="slider-en">TENSION</span>
+          <output id="tensionOut" for="tension">62</output>
+        </div>
+        <input id="tension" class="range" type="range" min="0" max="100" step="1" value="62" aria-describedby="tensionHelp">
+        <span id="tensionHelp" class="sr-only">控制涟漪向外扩散的速度，数值越大扩散越快。</span>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head">
+          <label for="afterglow">余韵</label>
+          <span class="slider-en">AFTERGLOW</span>
+          <output id="afterglowOut" for="afterglow">68</output>
+        </div>
+        <input id="afterglow" class="range" type="range" min="0" max="100" step="1" value="68" aria-describedby="afterglowHelp">
+        <span id="afterglowHelp" class="sr-only">控制涟漪停留的时间，数值越大余波越久。</span>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head">
+          <label for="refraction">折射</label>
+          <span class="slider-en">REFRACTION</span>
+          <output id="refractionOut" for="refraction">58</output>
+        </div>
+        <input id="refraction" class="range" type="range" min="0" max="100" step="1" value="58" aria-describedby="refractionHelp">
+        <span id="refractionHelp" class="sr-only">控制水波对水下光影的扭曲程度。</span>
+      </div>
+
+      <div class="panel-foot" aria-hidden="true">
+        <div class="pulse-bars" id="pulseBars">
+          <i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <span class="panel-status">实时演算</span>
+        <span class="panel-status-sep">·</span>
+        <span class="panel-status" id="energyLabel">静谧 0.00</span>
+      </div>
+    </aside>
+
+    <!-- 底部工具坞 -->
+    <div class="dock-wrap">
+      <div id="toolDock" class="tool-dock glass" role="toolbar" aria-label="水面工具" tabindex="-1">
+        <button class="tool-btn is-active" type="button" data-tool="touch" aria-pressed="true" data-tip="指尖 · 轻划或落滴 (1)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c3.4 4.6 6 7.8 6 11.2a6 6 0 0 1-12 0c0-3.4 2.6-6.6 6-11.2Z"/><path d="M9.3 14.6a2.8 2.8 0 0 0 2.6 3"/></svg>
+          <span>指尖</span>
+        </button>
+        <button class="tool-btn" type="button" data-tool="meteor" aria-pressed="false" data-tip="星陨 · 点击水面掷下流星 (2)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.2 20.8 9-9M7 16.8l-2.6.3M14.5 9.5l-2.7.2"/><path d="M16 4.2a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6Z"/><path d="M20.2 3.4v2.2M19.1 4.5h2.2M4.8 9.1v1.6M4 9.9h1.6"/></svg>
+          <span>星陨</span>
+        </button>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <button class="tool-btn tool-toggle" type="button" data-toggle="rain" aria-pressed="false" data-tip="细雨 · 开启或关闭雨幕 (3)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 15.4a4.2 4.2 0 0 1-.2-8.4 5.5 5.5 0 0 1 10.4 1.3 3.7 3.7 0 0 1 .1 7.1"/><path d="m8.3 17.8-1 2.5M12.6 17.8l-1 2.5M16.8 17.8l-1 2.5"/></svg>
+          <span>细雨</span>
+          <i class="toggle-dot" aria-hidden="true"></i>
+        </button>
+        <button class="tool-btn tool-toggle" type="button" data-toggle="wind" aria-pressed="false" data-tip="晚风 · 开启或关闭微风 (4)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.2h10.2a2.8 2.8 0 1 0-2.8-2.8M3.5 13.2h15.1a2.8 2.8 0 1 1-2.8 2.8M3.5 17.2h6.2"/></svg>
+          <span>晚风</span>
+          <i class="toggle-dot" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 水色选择 -->
+    <div id="paletteCard" class="palette-card glass" role="group" aria-label="水色选择">
+      <div class="palette-title" aria-hidden="true"><span>水色</span><small>HUE</small></div>
+      <div class="swatches">
+        <button class="swatch swatch-moon is-active" type="button" data-palette="moon" aria-pressed="true" aria-label="月汐：深蓝与冷青" title="月汐 · Moon Tide"><span></span></button>
+        <button class="swatch swatch-amber" type="button" data-palette="amber" aria-pressed="false" aria-label="琥珀：暮色与暖橙" title="琥珀 · Amber Dusk"><span></span></button>
+        <button class="swatch swatch-aurora" type="button" data-palette="aurora" aria-pressed="false" aria-label="极光：松石绿与霞粉" title="极光 · Aurora"><span></span></button>
+      </div>
+      <span id="paletteName" class="palette-name">月汐</span>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- 触屏光标提示点 -->
+    <div id="cursorRing" class="cursor-ring" aria-hidden="true">
+      <i class="cursor-halo"></i>
+      <i class="cursor-circle"></i>
+      <i class="cursor-dot"></i>
+    </div>
+  </div>
+
+  <!-- 玩法说明 -->
+  <dialog id="helpDialog" class="help-dialog glass" aria-labelledby="helpTitle">
+    <form method="dialog" class="dialog-close-form">
+      <button class="icon-btn dialog-close" type="submit" aria-label="关闭玩法说明">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </form>
+    <p class="kicker">FIELD NOTES · 01</p>
+    <h2 id="helpTitle">如何搅动这片水</h2>
+    <p class="dialog-lead">这片水面没有剧本。它只回应你的动作，并用光与声音把它记住。</p>
+
+    <div class="help-grid">
+      <article class="help-item">
+        <span class="help-no">01</span>
+        <h3>掠过 · 落滴</h3>
+        <p>鼠标划过水面会带起一条细小尾迹，轻点则落下一滴更饱满的涟漪。触屏时按住并拖动，就能划出潮线。</p>
+      </article>
+      <article class="help-item">
+        <span class="help-no">02</span>
+        <h3>星陨</h3>
+        <p>切换到「星陨」后轻点水面。一颗拖着光尾的流星会在落点处砸出星环，短暂照亮整片水域。</p>
+      </article>
+      <article class="help-item">
+        <span class="help-no">03</span>
+        <h3>细雨与晚风</h3>
+        <p>「细雨」和「晚风」可以随时叠加，也可以与星陨同时使用。它们会持续扰动水面，但不会抢走指尖的控制。</p>
+      </article>
+      <article class="help-item">
+        <span class="help-no">04</span>
+        <h3>让水面唱歌</h3>
+        <p>打开右上角的声音。每一次落滴都会化作一枚音符；越靠右，音色越清亮。星陨则是一声更深沉的回响。</p>
+      </article>
+    </div>
+
+    <div class="key-section">
+      <h3>键盘</h3>
+      <ul class="key-list">
+        <li><kbd>1</kbd><span>指尖</span></li>
+        <li><kbd>2</kbd><span>星陨</span></li>
+        <li><kbd>3</kbd><span>细雨</span></li>
+        <li><kbd>4</kbd><span>晚风</span></li>
+        <li><kbd>R</kbd><span>随机落滴</span></li>
+        <li><kbd>P</kbd><span>切换水色</span></li>
+        <li><kbd>A</kbd><span>声音</span></li>
+        <li><kbd>F</kbd><span>全屏</span></li>
+        <li><kbd>H</kbd><span>这份说明</span></li>
+      </ul>
+    </div>
+
+    <p class="dialog-foot">小提示：慢慢移动，往往比快速划动更好看。</p>
+  </dialog>
+
+  <!-- 启动幕 -->
+  <div id="loader" class="loader" role="status" aria-live="polite">
+    <div class="loader-inner">
+      <div class="loader-rings" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+      <p id="loaderTitle" class="loader-title">正在唤醒水面</p>
+      <p id="loaderSub" class="loader-sub">TIDAL ATELIER</p>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="noscript-note">这片水面需要 JavaScript 才能泛起涟漪。请启用 JavaScript 后重新打开页面。</div>
+  </noscript>
+
+  <script src="js/water.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
