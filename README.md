@@ -5,6 +5,9 @@
 一片会发光的交互式水面：划过指尖，落下涟漪；掷一颗流星，或者让细雨与晚风替你作画。  
 零依赖、无需构建，所有图形与声音都在浏览器里实时生成。
 
+**在线体验：** [shoujingwu.github.io/desktop-tutorial](https://shoujingwu.github.io/desktop-tutorial/)  
+**GitHub 仓库：** [shoujingwu/desktop-tutorial](https://github.com/shoujingwu/desktop-tutorial)
+
 ![潮汐画室桌面预览](assets/preview.png)
 
 <details>
@@ -33,7 +36,9 @@
 python tools/build_standalone.py
 ```
 
-### 方式二：GitHub Pages（随时随地一个链接点开）
+### 方式二：GitHub Pages（已上线，随时随地一个链接点开）
+
+这个仓库已经发布到 GitHub Pages：<https://shoujingwu.github.io/desktop-tutorial/> 。下面保留从零发布到其他仓库的步骤，供备份或迁移时参考。
 
 仓库里的 [index.html](index.html) 和 `css/`、`js/`、`assets/` 已经按 GitHub Pages 的要求组织好，零构建、不需要 Actions。最简单的网页上传流程：
 
